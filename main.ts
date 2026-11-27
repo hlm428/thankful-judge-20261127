@@ -10,12 +10,22 @@
  * so two runs produce byte-identical output.
  */
 
-import { copyFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
+/* The gate admits 1-1000 Unicode code points of non-whitespace text, so
+ * refuse to hand in anything outside it instead of writing it silently. */
+const entry = readFileSync(join(here, "entry.txt"), "utf8");
+const points = [...entry].length;
+if (points < 1 || points > 1000 || entry.trim().length === 0) {
+  throw new Error(
+    `entry.txt must hold 1-1000 code points of text, found ${points}`,
+  );
+}
+
 mkdirSync(out, { recursive: true });
-copyFileSync(join(here, "entry.txt"), join(out, "entry.txt"));
+writeFileSync(join(out, "entry.txt"), entry);
